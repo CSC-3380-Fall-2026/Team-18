@@ -15,6 +15,7 @@ import Login from './components/Login'
 import MessagesPage from './components/MessagesPage'
 import NotificationBell from './components/NotificationBell'
 import type { Notification } from './components/NotificationBell'
+import Profile from './components/Profile'
 import TopBar from './components/TopBar'
 import WishlistPage from './components/WishlistPage'
 import Button from './components/ui/Button'
@@ -23,7 +24,7 @@ import Tile from './components/ui/Tile'
 import { sampleListings, seasonalTags, tagAccents } from './data/sampleListings'
 import { campusZones } from './data/campusZones'
 import type { Listing } from './data/sampleListings'
-
+ 
 function App() {
   const pageRef = useRef<HTMLDivElement>(null)
   const [session, setSession] = useState<Session | null>(null)
@@ -39,7 +40,7 @@ function App() {
   const [toast, setToast] = useState<{ keyword: string; listingId: string; title: string } | null>(null)
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [messageToast, setMessageToast] = useState<(ChatTarget & { body: string }) | null>(null)
-
+ 
   const allListings = realListings.length > 0 ? realListings : sampleListings
   const visibleListings = allListings.filter(
     (listing) =>
@@ -47,12 +48,12 @@ function App() {
   )
   const focused = visibleListings[focusedIndex] ?? visibleListings[0]
   const accent = focused ? (tagAccents[focused.tag] ?? '#2f6bff') : '#2f6bff'
-
+ 
   function handleTagClick(tag: string) {
     setSelectedTag((current) => (current === tag ? null : tag))
     setFocusedIndex(0)
   }
-
+ 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'ArrowRight') {
@@ -64,7 +65,7 @@ function App() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [visibleListings.length])
-
+ 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
@@ -75,9 +76,9 @@ function App() {
     })
     return () => data.subscription.unsubscribe()
   }, [])
-
+ 
   const userId = session?.user.id
-
+ 
   useEffect(() => {
     if (!userId) return
     let active = true
@@ -88,7 +89,7 @@ function App() {
       active = false
     }
   }, [userId])
-
+ 
   useEffect(() => {
     if (!userId) return
     let active = true
@@ -101,12 +102,12 @@ function App() {
       active = false
     }
   }, [userId])
-
+ 
   const alertsRef = useRef<WishlistAlert[]>([])
   useEffect(() => {
     alertsRef.current = alerts
   }, [alerts])
-
+ 
   useEffect(() => {
     if (!userId) return
     const channel = supabase
@@ -124,17 +125,17 @@ function App() {
       supabase.removeChannel(channel)
     }
   }, [userId])
-
+ 
   const chatRef = useRef<ChatTarget | null>(null)
   useEffect(() => {
     chatRef.current = chat
   }, [chat])
-
+ 
   const listingsRef = useRef<Listing[]>([])
   useEffect(() => {
     listingsRef.current = allListings
   })
-
+ 
   useEffect(() => {
     if (!userId) return
     const me = userId
@@ -165,17 +166,17 @@ function App() {
       supabase.removeChannel(channel)
     }
   }, [userId])
-
+ 
   function refreshUnread() {
     if (userId) fetchUnreadCount(userId).then(setUnreadMessages)
   }
-
+ 
   useEffect(() => {
     if (!messageToast) return
     const timer = setTimeout(() => setMessageToast(null), 8000)
     return () => clearTimeout(timer)
   }, [messageToast])
-
+ 
   const notifications: Notification[] = []
   const seenIds = new Set<string>()
   for (const listing of allListings) {
@@ -195,7 +196,7 @@ function App() {
     })
   }
   notifications.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-
+ 
   const seenKey = 'shopflow-notifications-seen'
   const [lastSeen, setLastSeen] = useState(() => {
     try {
@@ -204,23 +205,23 @@ function App() {
       return ''
     }
   })
-
+ 
   function markNotificationsSeen() {
     const now = new Date().toISOString()
     setLastSeen(now)
     try {
       localStorage.setItem(seenKey, now)
     } catch {
-      //storage can be blocked in private mode
-      }
+      // storage can be blocked in private mode
+    }
   }
-
+ 
   useEffect(() => {
     if (!toast) return
     const timer = setTimeout(() => setToast(null), 7000)
     return () => clearTimeout(timer)
   }, [toast])
-
+ 
   async function handleToggleSave(listing: Listing) {
     const id = String(listing.id)
     const isSaved = savedIds.has(id)
@@ -236,19 +237,19 @@ function App() {
       setSavedIds(await fetchSavedIds())
     }
   }
-
+ 
   async function handleAddAlert(keyword: string) {
     const { data, error } = await addAlert(keyword)
     if (error || !data) return error?.message ?? 'Could not add that alert.'
     setAlerts((current) => [...current, data as WishlistAlert])
     return null
   }
-
+ 
   async function handleRemoveAlert(id: string) {
     setAlerts((current) => current.filter((alert) => alert.id !== id))
     await removeAlert(id)
   }
-
+ 
   function handleViewListing(listingId: string) {
     const index = allListings.findIndex((listing) => String(listing.id) === listingId)
     setSelectedTag(null)
@@ -257,7 +258,7 @@ function App() {
     setActiveTab('Explore')
     setToast(null)
   }
-
+ 
   function handlePosted() {
     setActiveTab('Explore')
     setSelectedTag(null)
@@ -265,23 +266,23 @@ function App() {
     setFocusedIndex(0)
     fetchListings().then(setRealListings)
   }
-
+ 
   function handlePickZone(zone: string) {
     setSelectedZone(zone)
     setSelectedTag(null)
     setFocusedIndex(0)
     setActiveTab('Explore')
   }
-
+ 
   function handleMouseMove(event: React.MouseEvent<HTMLDivElement>) {
     const page = pageRef.current
     if (!page) return
     page.style.setProperty('--x', `${event.clientX}px`)
     page.style.setProperty('--y', `${event.clientY}px`)
   }
-
+ 
   if (authLoading) return null
-
+ 
   if (!session) {
     return (
       <div className="relative min-h-screen overflow-hidden">
@@ -292,7 +293,7 @@ function App() {
       </div>
     )
   }
-
+ 
   return (
     <div ref={pageRef} onMouseMove={handleMouseMove} className="relative min-h-screen overflow-hidden">
       <Background accent={accent} />
@@ -312,7 +313,9 @@ function App() {
           />
         }
       />
-      {activeTab === 'Sell' ? (
+      {activeTab === 'Profile' ? (
+        <Profile user={session.user} savedCount={savedIds.size} />
+      ) : activeTab === 'Sell' ? (
         <AddListing onPosted={handlePosted} />
       ) : activeTab === 'Map' ? (
         <CampusMap listings={allListings} onPickZone={handlePickZone} />
@@ -472,5 +475,5 @@ function App() {
     </div>
   )
 }
-
+ 
 export default App
