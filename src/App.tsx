@@ -15,6 +15,7 @@ import Login from './components/Login'
 import MessagesPage from './components/MessagesPage'
 import NotificationBell from './components/NotificationBell'
 import type { Notification } from './components/NotificationBell'
+import Profile from './components/Profile'
 import TopBar from './components/TopBar'
 import WishlistPage from './components/WishlistPage'
 import Button from './components/ui/Button'
@@ -339,7 +340,9 @@ function App() {
         }
       />
 
-      {activeTab === 'Sell' ? (
+      {activeTab === 'Profile' ? (
+          <Profile user={session.user} savedCount={savedIds.size} />
+      ) : activeTab === 'Sell' ? (
         <AddListing onPosted={handlePosted} />
       ) : activeTab === 'Map' ? (
         <CampusMap listings={allListings} onPickZone={handlePickZone} />
