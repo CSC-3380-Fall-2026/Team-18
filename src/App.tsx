@@ -24,7 +24,7 @@ import Tile from './components/ui/Tile'
 import { sampleListings, seasonalTags, tagAccents } from './data/sampleListings'
 import { campusZones } from './data/campusZones'
 import type { Listing } from './data/sampleListings'
-
+ 
 function App() {
   const pageRef = useRef<HTMLDivElement>(null)
   const [session, setSession] = useState<Session | null>(null)
@@ -37,31 +37,23 @@ function App() {
   const [chat, setChat] = useState<ChatTarget | null>(null)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [alerts, setAlerts] = useState<WishlistAlert[]>([])
-  // Pop-up when a new listing matches one of my alerts
   const [toast, setToast] = useState<{ keyword: string; listingId: string; title: string } | null>(null)
-  // Messages: unread count for the tab badge, and a pop-up when a new one arrives
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [messageToast, setMessageToast] = useState<(ChatTarget & { body: string }) | null>(null)
-
-  // Real listings from Supabase. Fall back to the samples while the database is empty.
+ 
   const allListings = realListings.length > 0 ? realListings : sampleListings
-
-  // Only keep listings that match the selected tag and campus zone (if any are selected)
   const visibleListings = allListings.filter(
     (listing) =>
       (!selectedTag || listing.tag === selectedTag) && (!selectedZone || listing.pickup === selectedZone),
   )
-
   const focused = visibleListings[focusedIndex] ?? visibleListings[0]
   const accent = focused ? (tagAccents[focused.tag] ?? '#2f6bff') : '#2f6bff'
-
+ 
   function handleTagClick(tag: string) {
-    // Clicking the active tag again turns the filter off
     setSelectedTag((current) => (current === tag ? null : tag))
     setFocusedIndex(0)
   }
-
-  // Controller-style navigation: left/right arrow keys move between tiles
+ 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'ArrowRight') {
@@ -73,23 +65,20 @@ function App() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [visibleListings.length])
-
-  // Who is logged in? Check once on load, then listen for login/logout
+ 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
       setAuthLoading(false)
     })
-
     const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession)
     })
-
     return () => data.subscription.unsubscribe()
   }, [])
-
-  // Once someone is logged in, load the listings from the database
+ 
   const userId = session?.user.id
+ 
   useEffect(() => {
     if (!userId) return
     let active = true
@@ -100,8 +89,7 @@ function App() {
       active = false
     }
   }, [userId])
-
-  // Load my wishlist (saved items + alerts) once I'm logged in
+ 
   useEffect(() => {
     if (!userId) return
     let active = true
@@ -114,13 +102,12 @@ function App() {
       active = false
     }
   }, [userId])
-
-  // Live: when anyone posts a listing, refresh Explore and check it against my alerts
+ 
   const alertsRef = useRef<WishlistAlert[]>([])
   useEffect(() => {
     alertsRef.current = alerts
   }, [alerts])
-
+ 
   useEffect(() => {
     if (!userId) return
     const channel = supabase
@@ -138,22 +125,21 @@ function App() {
       supabase.removeChannel(channel)
     }
   }, [userId])
-
-  // Unread messages: count them on login, then watch for new ones sent to me
+ 
   const chatRef = useRef<ChatTarget | null>(null)
   useEffect(() => {
     chatRef.current = chat
   }, [chat])
+ 
   const listingsRef = useRef<Listing[]>([])
   useEffect(() => {
     listingsRef.current = allListings
   })
-
+ 
   useEffect(() => {
     if (!userId) return
     const me = userId
     fetchUnreadCount(me).then(setUnreadMessages)
-
     const channel = supabase
       .channel('my-messages')
       .on(
@@ -162,7 +148,6 @@ function App() {
         async (payload) => {
           const message = payload.new as Message
           fetchUnreadCount(me).then(setUnreadMessages)
-          // No pop-up if I'm already looking at that chat
           const open = chatRef.current
           if (open && open.listingId === message.listing_id && open.otherUserId === message.sender_id) return
           const listing = listingsRef.current.find((l) => String(l.id) === message.listing_id)
@@ -181,20 +166,17 @@ function App() {
       supabase.removeChannel(channel)
     }
   }, [userId])
-
+ 
   function refreshUnread() {
     if (userId) fetchUnreadCount(userId).then(setUnreadMessages)
   }
-
-  // Hide the message pop-up after a few seconds
+ 
   useEffect(() => {
     if (!messageToast) return
     const timer = setTimeout(() => setMessageToast(null), 8000)
     return () => clearTimeout(timer)
   }, [messageToast])
-
-  // Notification center: every listing from someone else that matches an alert,
-  // posted after I started watching for it. Newest first.
+ 
   const notifications: Notification[] = []
   const seenIds = new Set<string>()
   for (const listing of allListings) {
@@ -214,8 +196,7 @@ function App() {
     })
   }
   notifications.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-
-  // When I last opened the bell (saved in this browser so the badge stays cleared)
+ 
   const seenKey = 'shopflow-notifications-seen'
   const [lastSeen, setLastSeen] = useState(() => {
     try {
@@ -224,27 +205,26 @@ function App() {
       return ''
     }
   })
+ 
   function markNotificationsSeen() {
     const now = new Date().toISOString()
     setLastSeen(now)
     try {
       localStorage.setItem(seenKey, now)
     } catch {
-      // Storage can be blocked (private mode); the badge just won't remember
+      // storage can be blocked in private mode
     }
   }
-
-  // Hide the pop-up after a few seconds
+ 
   useEffect(() => {
     if (!toast) return
     const timer = setTimeout(() => setToast(null), 7000)
     return () => clearTimeout(timer)
   }, [toast])
-
+ 
   async function handleToggleSave(listing: Listing) {
     const id = String(listing.id)
     const isSaved = savedIds.has(id)
-    // Update the heart right away, then save to the database
     setSavedIds((current) => {
       const next = new Set(current)
       if (isSaved) next.delete(id)
@@ -257,20 +237,19 @@ function App() {
       setSavedIds(await fetchSavedIds())
     }
   }
-
+ 
   async function handleAddAlert(keyword: string) {
     const { data, error } = await addAlert(keyword)
     if (error || !data) return error?.message ?? 'Could not add that alert.'
     setAlerts((current) => [...current, data as WishlistAlert])
     return null
   }
-
+ 
   async function handleRemoveAlert(id: string) {
     setAlerts((current) => current.filter((alert) => alert.id !== id))
     await removeAlert(id)
   }
-
-  // Jump to a listing on Explore (from the wishlist or an alert pop-up)
+ 
   function handleViewListing(listingId: string) {
     const index = allListings.findIndex((listing) => String(listing.id) === listingId)
     setSelectedTag(null)
@@ -279,8 +258,7 @@ function App() {
     setActiveTab('Explore')
     setToast(null)
   }
-
-  // After posting: go back to Explore, show everything, and reload so the new item appears first
+ 
   function handlePosted() {
     setActiveTab('Explore')
     setSelectedTag(null)
@@ -288,26 +266,23 @@ function App() {
     setFocusedIndex(0)
     fetchListings().then(setRealListings)
   }
-
-  // From the map: jump to Explore, filtered to that spot
+ 
   function handlePickZone(zone: string) {
     setSelectedZone(zone)
     setSelectedTag(null)
     setFocusedIndex(0)
     setActiveTab('Explore')
   }
-
+ 
   function handleMouseMove(event: React.MouseEvent<HTMLDivElement>) {
     const page = pageRef.current
     if (!page) return
     page.style.setProperty('--x', `${event.clientX}px`)
     page.style.setProperty('--y', `${event.clientY}px`)
   }
-
-  // Still checking for a session: show nothing for a split second
+ 
   if (authLoading) return null
-
-  // Not logged in: show the login screen
+ 
   if (!session) {
     return (
       <div className="relative min-h-screen overflow-hidden">
@@ -318,12 +293,11 @@ function App() {
       </div>
     )
   }
-
+ 
   return (
     <div ref={pageRef} onMouseMove={handleMouseMove} className="relative min-h-screen overflow-hidden">
       <Background accent={accent} />
       <div className="grid-glow pointer-events-none fixed inset-0" />
-
       <TopBar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -339,9 +313,8 @@ function App() {
           />
         }
       />
-
       {activeTab === 'Profile' ? (
-          <Profile user={session.user} savedCount={savedIds.size} />
+        <Profile user={session.user} savedCount={savedIds.size} />
       ) : activeTab === 'Sell' ? (
         <AddListing onPosted={handlePosted} />
       ) : activeTab === 'Map' ? (
@@ -358,11 +331,9 @@ function App() {
           onView={(listing) => handleViewListing(String(listing.id))}
         />
       ) : activeTab === 'Messages' ? (
-        // key changes when a chat closes, so the inbox reloads with the latest messages
         <MessagesPage key={chat ? 'chat-open' : 'chat-closed'} myId={session.user.id} onOpen={setChat} />
       ) : (
         <main className="relative px-8 pt-10">
-          {/* Focused item: details on the left, featured card on the right */}
           {focused && (
             <div className="flex items-start justify-between gap-10">
               <section key={focused.id} className="min-h-56 max-w-3xl animate-[fadeIn_0.4s_ease-out]">
@@ -409,8 +380,6 @@ function App() {
               </div>
             </div>
           )}
-
-          {/* Seasonal tag filters + campus zone filter */}
           <div className="mt-12 flex flex-wrap items-center gap-3">
             {seasonalTags.map((tag) => (
               <Tag key={tag} label={tag} active={selectedTag === tag} onClick={() => handleTagClick(tag)} />
@@ -432,8 +401,6 @@ function App() {
               ))}
             </select>
           </div>
-
-          {/* Tile row */}
           <div className="mt-8 flex items-center gap-3">
             <p className="font-display text-sm font-semibold text-muted">
               {selectedZone
@@ -457,8 +424,6 @@ function App() {
           </div>
         </main>
       )}
-
-      {/* Alert pop-up: a new listing matches something on my wishlist */}
       {toast && (
         <div className="fixed right-6 bottom-6 z-[60] w-80 animate-[fadeIn_0.4s_ease-out] rounded-2xl border border-lsu-gold/50 bg-surface/95 p-4 shadow-[0_0_30px_rgb(253_208_35/0.35)] backdrop-blur">
           <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-lsu-gold">🔔 Wishlist alert</p>
@@ -473,8 +438,6 @@ function App() {
           </div>
         </div>
       )}
-
-      {/* Message pop-up: someone just messaged me */}
       {messageToast && (
         <div className="fixed top-24 right-6 z-[60] w-80 animate-[fadeIn_0.4s_ease-out] rounded-2xl border border-glow/50 bg-surface/95 p-4 shadow-[0_0_30px_rgb(56_214_255/0.35)] backdrop-blur">
           <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-glow">💬 New message</p>
@@ -497,8 +460,6 @@ function App() {
           </div>
         </div>
       )}
-
-      {/* Chat drawer slides in over any page */}
       {chat && (
         <ChatPanel
           key={`${chat.listingId}:${chat.otherUserId}`}
@@ -514,5 +475,5 @@ function App() {
     </div>
   )
 }
-
+ 
 export default App
