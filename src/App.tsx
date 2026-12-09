@@ -51,7 +51,12 @@ function App() {
   )
   const focused = visibleListings[focusedIndex] ?? visibleListings[0]
   const accent = focused ? (tagAccents[focused.tag] ?? '#2f6bff') : '#2f6bff'
- 
+  const hasFilters = Boolean(selectedTag || selectedZone)
+  function handleClearFilters() {
+    setSelectedTag(null)
+    setSelectedZone(null)
+    setFocusedIndex(0)
+  }
   function handleTagClick(tag: string) {
     setSelectedTag((current) => (current === tag ? null : tag))
     setFocusedIndex(0)
@@ -420,9 +425,26 @@ function App() {
                   : 'Trending near you'}
             </p>
             <span className="rounded border border-white/15 px-1.5 font-display text-[10px] text-muted">◀ ▶</span>
+            {listingsLoaded && (
+              <span className="text-xs text-muted">
+                {visibleListings.length} {visibleListings.length === 1 ? 'result' : 'results'}
+              </span>
+            )}
           </div>
           <div className="mt-4 flex min-h-40 items-end gap-5 pb-24">
-            {listingsLoaded && visibleListings.length === 0 && <p className="text-muted">Nothing listed here yet.</p>}
+            {!listingsLoaded && <p className="text-muted">Loading listings...</p>}
+            {listingsLoaded && visibleListings.length === 0 && (
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-muted">
+                  {hasFilters ? 'No listings match those filters.' : 'Nothing listed here yet.'}
+                </p>
+                {hasFilters && (
+                  <Button variant="ghost" onClick={handleClearFilters}>
+                    Clear filters
+                  </Button>
+                )}
+              </div>
+            )}
             {visibleListings.map((listing, index) => (
               <Tile
                 key={listing.id}
