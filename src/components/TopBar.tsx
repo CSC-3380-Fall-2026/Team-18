@@ -81,6 +81,10 @@ function TopBar({ activeTab, onTabChange, email, onSignOut, actions, badges = {}
                   </button>
                   <button
                       type="button"
+                      onClick={() => {
+                          onTabChange('MyListings')
+                          setIsProfileOpen(false)
+                      }}
                       className="w-full rounded-lg px-3 py-2.5 text-left font-display text-sm font-bold text-ink transition hover:bg-neon/15">
                       My Listings
                   </button>
