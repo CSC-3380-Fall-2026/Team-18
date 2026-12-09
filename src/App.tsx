@@ -16,6 +16,7 @@ import MessagesPage from './components/MessagesPage'
 import NotificationBell from './components/NotificationBell'
 import type { Notification } from './components/NotificationBell'
 import Profile from './components/Profile'
+import MyListings from './components/MyListings'
 import TopBar from './components/TopBar'
 import WishlistPage from './components/WishlistPage'
 import Button from './components/ui/Button'
@@ -342,6 +343,11 @@ function App() {
 
       {activeTab === 'Profile' ? (
           <Profile user={session.user} savedCount={savedIds.size} />
+      ) : activeTab === 'MyListings' ? (
+          <MyListings
+            userId={session.user.id}
+            onListingsChanged={() => fetchListings().then(setRealListings)}
+          />
       ) : activeTab === 'Sell' ? (
         <AddListing onPosted={handlePosted} />
       ) : activeTab === 'Map' ? (
