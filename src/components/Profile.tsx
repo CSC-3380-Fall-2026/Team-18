@@ -30,6 +30,7 @@ function formatDate(date: string) {
 function Profile({ user, savedCount }: ProfileProps) {
     const [profile, setProfile] = useState<ProfileData | null>(null)
     const [activeListings, setActiveListings] = useState<number | null>(null)
+    const [soldListings, setSoldListings] = useState<number | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [isEditing, setIsEditing] = useState(false)
@@ -51,7 +52,8 @@ function Profile({ user, savedCount }: ProfileProps) {
             setError('')
             setProfile(null)
             setActiveListings(null)
-            const [profileResult, listingResult] = await Promise.all([
+            setSoldListings(null)
+            const [profileResult, listingResult, soldResult] = await Promise.all([
                 supabase
                     .from('profiles')
                     .select('full_name, avatar_url, campus_area')
@@ -62,6 +64,11 @@ function Profile({ user, savedCount }: ProfileProps) {
                     .select('id', { count: 'exact', head: true })
                     .eq('seller_id', user.id)
                     .eq('status', 'available'),
+                supabase
+                    .from('listings')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('seller_id', user.id)
+                    .eq('status', 'sold')
             ])
             if (!active) return
             if (profileResult.error) {
@@ -75,6 +82,12 @@ function Profile({ user, savedCount }: ProfileProps) {
             }
             else {
                 setActiveListings(listingResult.count ?? 0)
+            }
+            if (soldResult.error) {
+                setError('Could not load sold listings')
+            }
+            else {
+                setSoldListings(soldResult.count ?? 0)
             }
             setLoading(false)
         }
@@ -238,13 +251,21 @@ function Profile({ user, savedCount }: ProfileProps) {
                     <p className={labelClass}>
                         Marketplace Activity
                     </p>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div className="mt-4 grid gap-4 sm:grid-cols-3">
                         <div className={statClass}>
                             <p className="font-display text-3xl font-bold text-glow">
                                 {loading ? '...' : activeListings ?? '—'}
                             </p>
                             <p className="mt-2 text-sm text-muted">
                                 Active Listings
+                            </p>
+                        </div>
+                        <div className={statClass}>
+                            <p className="font-display text-3xl font-bold text-glow">
+                                {loading ? '...' : soldListings ?? '-'}
+                            </p>
+                            <p className="mt-2 text-sm text-muted">
+                                Items Sold
                             </p>
                         </div>
                         <div className={statClass}>

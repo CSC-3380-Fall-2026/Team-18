@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from '../lib/supabase'
 import Panel from './ui/Panel'
 import Button from './ui/Button'
+import EditListing from './EditListing'
+import type { Listing } from '../data/sampleListings'
 
 type MyListing = {
     id: string
@@ -21,9 +23,11 @@ type MyListingsProps = {
     userId: string
     onListingsChanged: () => void
 }
-function ListingCard({ listing, onStatusChange, updating }: {
+function ListingCard({ listing, onStatusChange, onEdit, onDelete, updating }: {
     listing: MyListing
     onStatusChange: () => void
+    onEdit?: () => void
+    onDelete?: () => void
     updating: boolean
 }) {
     return (
@@ -46,6 +50,16 @@ function ListingCard({ listing, onStatusChange, updating }: {
                 ${listing.price}
             </p>
             <div className="space-y-2 border-t border-white/10 p-3">
+                {listing.status === 'available' && onEdit && (
+                    <Button
+                        variant="ghost"
+                        className="w-full"
+                        onClick={onEdit}
+                        disabled={updating}
+                    >
+                        Edit Listing
+                    </Button>
+                )}
                 <Button
                     variant="ghost"
                     className="w-full"
@@ -58,6 +72,16 @@ function ListingCard({ listing, onStatusChange, updating }: {
                             ? 'Mark as Sold'
                             : 'Mark as Available'}
                 </Button>
+                {listing.status === 'available' && onDelete && (
+                    <Button
+                        variant="ghost"
+                        className="w-full text-red-400 hover:text-red-300"
+                        onClick={onDelete}
+                        disabled={updating}
+                    >
+                        Delete Listing
+                    </Button>
+                )}
             </div>
         </div>
     )
@@ -67,6 +91,8 @@ function MyListings({ userId, onListingsChanged }: MyListingsProps) {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [updatingId, setUpdatingId] = useState<string | null>(null)
+    const [editingListing, setEditingListing] = useState<Listing | null>(null)
+    const [refreshKey, setRefreshKey] = useState(0)
     useEffect(() => {
         let active = true
         async function loadListings() {
@@ -90,7 +116,7 @@ function MyListings({ userId, onListingsChanged }: MyListingsProps) {
         return () => {
             active = false
         }
-    }, [userId])
+    }, [userId, refreshKey])
     const activeListings = listings.filter(
         (listing) => listing.status === 'available'
     )
@@ -121,6 +147,67 @@ function MyListings({ userId, onListingsChanged }: MyListingsProps) {
         )
         onListingsChanged()
     }
+    async function handleDeleteListing(listingId: string) {
+        if (!window.confirm('Permanently delete this listing and its associated messages? This cannot be undone.')) {
+            return
+        }
+        setUpdatingId(listingId)
+        setError('')
+        const { data, error } = await supabase
+            .from('listings')
+            .delete()
+            .eq('id', listingId)
+            .eq('seller_id', userId)
+            .eq('status', 'available')
+            .select('id')
+            .single()
+        setUpdatingId(null)
+        if (error || !data) {
+            setError('Could not delete listing')
+            return
+        }
+        setListings((current) =>
+            current.filter((listing) => listing.id !== listingId)
+        )
+        onListingsChanged()
+    }
+    function handleEditListing(listing: MyListing) {
+        setEditingListing({
+            id: listing.id,
+            title: listing.title,
+            price: Number(listing.price),
+            pickup: listing.pickup_location,
+            tag: listing.seasonal_tag ?? 'General Trading',
+            icon: '📦',
+            photo: listing.photos?.[0] ?? null,
+            sellerId: listing.seller_id,
+            createdAt: listing.created_at,
+            category: listing.category,
+            condition: listing.condition,
+            description: listing.description,
+            seller: {
+                name: '',
+                initials: '',
+                rating: 0,
+                trades: 0,
+                verified: true,
+            },
+        })
+    }
+    if (editingListing) {
+        return (
+            <EditListing
+                key={editingListing.id}
+                listing={editingListing}
+                onCancel={() => setEditingListing(null)}
+                onPosted={() => {
+                    setEditingListing(null)
+                    setRefreshKey((current) => current + 1)
+                    onListingsChanged()
+                }}
+            />
+        )
+    }
     return (
         <main className="relative space-y-6 px-8 pt-6 pb-24">
             <Panel className="mx-auto max-w-5xl">
@@ -150,6 +237,8 @@ function MyListings({ userId, onListingsChanged }: MyListingsProps) {
                             <ListingCard
                                 key={listing.id}
                                 listing={listing}
+                                onEdit={() => handleEditListing(listing)}
+                                onDelete={() => handleDeleteListing(listing.id)}
                                 onStatusChange={() => {
                                     if (window.confirm('Mark this item as sold?')) {
                                         handleStatusChange(listing.id, 'sold')

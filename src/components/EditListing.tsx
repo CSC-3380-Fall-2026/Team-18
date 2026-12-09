@@ -1,4 +1,4 @@
-// Author: Trevor Ceaser (form + fields)
+// Author: Trevor Ceaser (Repurposed form + fields)
 // Styled with the ShopFlow design system and connected to Supabase by Calvin Akpunku
 import { useMemo, useState } from 'react'
 import type { SubmitEvent } from 'react'
@@ -19,9 +19,10 @@ const labelClass = 'mb-2 block font-display text-xs font-semibold uppercase trac
 type EditListingProps = {
     listing: Listing
     onPosted: () => void
+    onCancel: () => void
 }
 
-function EditListing({ listing, onPosted }: EditListingProps) {
+function EditListing({ listing, onPosted, onCancel }: EditListingProps) {
     const [title, setTitle] = useState(listing.title)
     const [price, setPrice] = useState(listing.price)
     const [description, setDescription] = useState(listing.description ?? '')
@@ -243,6 +244,16 @@ function EditListing({ listing, onPosted }: EditListingProps) {
                         <Button type="submit" disabled={saving}>
                             {saving ? 'Saving...' : 'Save changes'}
                         </Button>
+                        {onCancel && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={onCancel}
+                                disabled={saving}
+                                >
+                                Cancel
+                            </Button>
+                        )}
                     </div>
                 </form>
             </Panel>

@@ -41,7 +41,7 @@ function initialsFrom(name: string) {
 export async function fetchListings(): Promise<Listing[]> {
   const { data, error } = await supabase
     .from('listings')
-    .select('id, title, price, pickup_location, seasonal_tag, category, condition, seller_id, photos, created_at')
+    .select('id, title, price, pickup_location, seasonal_tag, category, condition, description, seller_id, photos, created_at')
     .eq('status', 'available')
     .order('created_at', { ascending: false })
 
