@@ -22,7 +22,7 @@ import WishlistPage from './components/WishlistPage'
 import Button from './components/ui/Button'
 import Tag from './components/ui/Tag'
 import Tile from './components/ui/Tile'
-import { sampleListings, seasonalTags, tagAccents } from './data/sampleListings'
+import { seasonalTags, tagAccents } from './data/sampleListings'
 import { campusZones } from './data/campusZones'
 import type { Listing } from './data/sampleListings'
  
@@ -35,6 +35,7 @@ function App() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [selectedZone, setSelectedZone] = useState<string | null>(null)
   const [realListings, setRealListings] = useState<Listing[]>([])
+  const[listingsLoaded, setListingsLoaded] = useState(false)
   const [chat, setChat] = useState<ChatTarget | null>(null)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [alerts, setAlerts] = useState<WishlistAlert[]>([])
@@ -42,7 +43,8 @@ function App() {
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [messageToast, setMessageToast] = useState<(ChatTarget & { body: string }) | null>(null)
  
-  const allListings = realListings.length > 0 ? realListings : sampleListings
+   // Real listings only: falling back to sample data would resurrect fake items once every real one is sold or deleted
+  const allListings = realListings
   const visibleListings = allListings.filter(
     (listing) =>
       (!selectedTag || listing.tag === selectedTag) && (!selectedZone || listing.pickup === selectedZone),
@@ -84,7 +86,9 @@ function App() {
     if (!userId) return
     let active = true
     fetchListings().then((listings) => {
-      if (active) setRealListings(listings)
+            if (!active) return
+      setRealListings(listings)
+      setListingsLoaded(true)
     })
     return () => {
       active = false
@@ -418,7 +422,7 @@ function App() {
             <span className="rounded border border-white/15 px-1.5 font-display text-[10px] text-muted">◀ ▶</span>
           </div>
           <div className="mt-4 flex min-h-40 items-end gap-5 pb-24">
-            {visibleListings.length === 0 && <p className="text-muted">Nothing listed here yet.</p>}
+            {listingsLoaded && visibleListings.length === 0 && <p className="text-muted">Nothing listed here yet.</p>}
             {visibleListings.map((listing, index) => (
               <Tile
                 key={listing.id}
