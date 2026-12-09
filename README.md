@@ -127,3 +127,17 @@ Build a production version and preview it:
 npm run build
 npm run preview
 ```
+
+# Branching Workflow
+- `main` – stable, always runs without errors. Only `dev` is merged into `main`.
+- `dev` – where finished features are combined and tested together.
+- Feature branches – every task gets its own branch off `dev`, named `feat/<name>`, `fix/<name>`, or `docs/<name>`.
+
+To work on a task:
+1. `git checkout dev` and `git pull`
+2. `git checkout -b feat/<name>`
+3. Commit with clear messages (for example `feat: add seller reviews`) and push.
+4. Open a pull request **into `dev`** with a description of what changed and how it was tested.
+5. After testing on `dev`, open a pull request from `dev` into `main`.
+
+Branches are not deleted after merging. See the [Style Guide](docs/STYLE_GUIDE.md) for naming and commit conventions.
