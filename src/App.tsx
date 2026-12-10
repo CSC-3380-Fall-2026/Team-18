@@ -86,6 +86,19 @@ function App() {
     setFocusedIndex(0)
   }
 
+  const getListingAge = (createdAt?: string) => {
+    if (!createdAt) return 'recently'
+
+    const minutes = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000)
+
+    if (minutes < 60) return `${minutes}m ago`
+    const hours = Math.floor(minutes / 60)
+    if (hours < 24) return `${hours}h ago`
+    const days = Math.floor(hours / 24)
+
+    return `${days}d ago`
+}
+
   function handleTagClick(tag: string) {
     setSelectedTag((current) => (current === tag ? null : tag))
     setFocusedIndex(0)
@@ -386,6 +399,9 @@ function App() {
                   {focused.tag}
                 </p>
                 <h1 className="mt-3 font-display text-5xl font-bold leading-tight">{focused.title}</h1>
+                <p className="text-xs text-muted">
+  Posted {getListingAge(focused.createdAt)}
+</p>
                 <p className="mt-3 text-muted">
                   Pickup at <span className="text-ink">{focused.pickup}</span>
                 </p>
