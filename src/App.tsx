@@ -35,6 +35,7 @@ function App() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [selectedZone, setSelectedZone] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [sortOrder, setSortOrder] = useState('default')
   const [realListings, setRealListings] = useState<Listing[]>([])
   const [chat, setChat] = useState<ChatTarget | null>(null)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
@@ -61,7 +62,13 @@ function App() {
 
     return matchesTag && matchesZone && matchesSearch
   })
-  const focused = visibleListings[focusedIndex] ?? visibleListings[0]
+  const sortedListings = [...visibleListings]
+  if (sortOrder === 'low-high') {
+    sortedListings.sort((a, b) => a.price - b.price)
+  } else if (sortOrder === 'high-low') {
+    sortedListings.sort((a, b) => b.price - a.price)
+  }
+  const focused = sortedListings[focusedIndex] ?? sortedListings[0]
   const accent = focused ? (tagAccents[focused.tag] ?? '#2f6bff') : '#2f6bff'
  
   function handleTagClick(tag: string) {
@@ -412,6 +419,19 @@ function App() {
               }}
               className="w-72 rounded-full border border-white/15 bg-bg/60 px-5 py-3 text-sm text-ink outline-none focus:border-glow"
             />
+            
+            <select
+              value={sortOrder}
+              onChange={(event) => {
+                setSortOrder(event.target.value)
+                setFocusedIndex(0)
+              }}
+              className="rounded-full border border-white/15 bg-bg/60 px-4 py-3 text-sm text-muted outline-none focus:border-glow [&>option]:bg-surface"
+            >
+              <option value="default">Default Sorting</option>
+              <option value="low-high">Price: Low to High</option>
+              <option value="high-low">Price: High to Low</option>
+            </select>
           </div>
 
           <div className="mt-12 flex flex-wrap items-center gap-3">
@@ -447,7 +467,7 @@ function App() {
           </div>
           <div className="mt-4 flex min-h-40 items-end gap-5 pb-24">
             {visibleListings.length === 0 && <p className="text-muted">Nothing listed here yet.</p>}
-            {visibleListings.map((listing, index) => (
+            {sortedListings.map((listing, index) => (
               <Tile
                 key={listing.id}
                 listing={listing}
