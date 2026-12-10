@@ -363,6 +363,9 @@ function App() {
                   {focused.tag}
                 </p>
                 <h1 className="mt-3 font-display text-5xl font-bold leading-tight">{focused.title}</h1>
+                <p className="text-xs text-muted">
+  Posted {getListingAge(focused.createdAt)}
+</p>
                 <p className="mt-3 text-muted">
                   Pickup at <span className="text-ink">{focused.pickup}</span>
                 </p>
