@@ -36,6 +36,8 @@ function App() {
   const [selectedZone, setSelectedZone] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [sortOrder, setSortOrder] = useState('default')
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
   const [realListings, setRealListings] = useState<Listing[]>([])
   const [chat, setChat] = useState<ChatTarget | null>(null)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
@@ -60,7 +62,10 @@ function App() {
       listing.category.toLowerCase().includes(query) ||
       listing.pickup.toLowerCase().includes(query)
 
-    return matchesTag && matchesZone && matchesSearch
+    const matchesMinPrice = minPrice === '' || listing.price >= Number(minPrice)
+    const matchesMaxPrice = maxPrice === '' || listing.price <= Number(maxPrice)
+
+    return matchesTag && matchesZone && matchesSearch && matchesMinPrice && matchesMaxPrice
   })
   const sortedListings = [...visibleListings]
   if (sortOrder === 'low-high') {
@@ -432,6 +437,29 @@ function App() {
               <option value="low-high">Price: Low to High</option>
               <option value="high-low">Price: High to Low</option>
             </select>
+
+            <input
+              type="number"
+              placeholder="Min Price"
+              value={minPrice}
+              min="0"
+              onChange={(event) => {
+                setMinPrice(event.target.value)
+                setFocusedIndex(0)
+              }}
+              className="w-32 rounded-full border border-white/15 bg-bg/60 px-4 py-3 text-sm text-muted outline-none focus:border-glow"
+            />
+            <input
+              type="number"
+              placeholder="Max Price"
+              value={maxPrice}
+              min="0"
+              onChange={(event) => {
+                setMaxPrice(event.target.value)
+                setFocusedIndex(0)
+              }}
+              className="w-32 rounded-full border border-white/15 bg-bg/60 px-4 py-3 text-sm text-muted outline-none focus:border-glow"
+            />
           </div>
 
           <div className="mt-12 flex flex-wrap items-center gap-3">
