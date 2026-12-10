@@ -43,7 +43,10 @@ function AddListing({ onPosted }: AddListingProps) {
       setError('Price cannot be negative.')
       return
     }
-
+    if (!title.trim()) {
+      setError('Please enter an item title.')
+      return
+    }
     setSaving(true)
 
     // 1. Upload the photo (if there is one) into the seller's own folder in Storage
@@ -67,10 +70,6 @@ function AddListing({ onPosted }: AddListingProps) {
         return
       }
       
-      if (!title.trim()) {
-        setError('Please enter an item title.')
-        return
-     }
 
       // Turn the stored file into a public link we can show in <img>
       photoUrl = supabase.storage.from('listing-photos').getPublicUrl(path).data.publicUrl
