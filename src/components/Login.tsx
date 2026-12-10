@@ -9,6 +9,7 @@ type Mode = 'login' | 'signup'
 function Login() {
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
+  const [fullName, setFullName] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -20,7 +21,12 @@ function Login() {
     setNotice('')
 
     const cleanEmail = email.trim().toLowerCase()
+    const cleanName = fullName.trim()
 
+    if (mode === 'signup' && !cleanName) {
+      setError('Enter your name so other students know who they are messaging.')
+      return
+    }
     if (!cleanEmail.endsWith('@lsu.edu')) {
       setError('Use your @lsu.edu email.')
       return
@@ -33,16 +39,24 @@ function Login() {
     setBusy(true)
 
     if (mode === 'signup') {
-      const { data, error: signUpError } = await supabase.auth.signUp({ email: cleanEmail, password })
-      setBusy(false)
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: { data: { full_name: cleanName } },
+      })
       if (signUpError) {
+        setBusy(false)
         setError(signUpError.message)
-      } else if (!data.session) {
-        // Only happens if "Confirm email" is still on in Supabase
+        return
+      }
+      if (data.session && data.user) {
+        await supabase.from('profiles').update({ full_name: cleanName }).eq('id', data.user.id)
+      }
+      setBusy(false)
+      if (!data.session) {
         setNotice(`Account created. Check ${cleanEmail} to confirm, then log in.`)
         setMode('login')
       }
-      // With a session, App.tsx sees the login and opens the marketplace
       return
     }
 
@@ -76,6 +90,18 @@ function Login() {
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                    {mode === 'signup' && (
+            <input
+              type="text"
+              required
+              autoComplete="name"
+              maxLength={60}
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              placeholder="Your name (shown to other students)"
+              className="w-full rounded-xl border border-white/10 bg-bg/60 px-4 py-3 text-ink placeholder:text-muted focus:border-glow focus:outline-none focus:ring-2 focus:ring-glow/40"
+            />
+          )}
           <input
             type="email"
             required
