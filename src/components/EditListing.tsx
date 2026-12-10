@@ -67,6 +67,10 @@ function EditListing({ listing, onPosted, onCancel }: EditListingProps) {
             const path = `${userId}/${crypto.randomUUID()}.${extension}`
             const { error: uploadError } = await supabase.storage.from('listing-photos').upload(path, photo)
 
+            if (!title.trim()) {
+                setError('Please enter an item title.')
+                return
+            }
             if (uploadError) {
                 setSaving(false)
                 setError(`Photo upload failed: ${uploadError.message}`)

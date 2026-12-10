@@ -66,6 +66,11 @@ function AddListing({ onPosted }: AddListingProps) {
         setError(`Photo upload failed: ${uploadError.message}`)
         return
       }
+      
+      if (!title.trim()) {
+        setError('Please enter an item title.')
+        return
+     }
 
       // Turn the stored file into a public link we can show in <img>
       photoUrl = supabase.storage.from('listing-photos').getPublicUrl(path).data.publicUrl
