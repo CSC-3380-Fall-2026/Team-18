@@ -464,6 +464,9 @@ function App() {
                   : 'Trending near you'}
             </p>
             <span className="rounded border border-white/15 px-1.5 font-display text-[10px] text-muted">◀ ▶</span>
+              <p className="font-display text-xs font-semibold text-muted">
+                  Showing {sortedListings.length} of {allListings.length} listings
+              </p>
           </div>
           <div className="mt-4 flex min-h-40 items-end gap-5 pb-24">
             {visibleListings.length === 0 && <p className="text-muted">Nothing listed here yet.</p>}
