@@ -34,6 +34,7 @@ function App() {
   const [focusedIndex, setFocusedIndex] = useState(0)
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [selectedZone, setSelectedZone] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
   const [realListings, setRealListings] = useState<Listing[]>([])
   const [chat, setChat] = useState<ChatTarget | null>(null)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
@@ -43,10 +44,23 @@ function App() {
   const [messageToast, setMessageToast] = useState<(ChatTarget & { body: string }) | null>(null)
  
   const allListings = realListings.length > 0 ? realListings : sampleListings
-  const visibleListings = allListings.filter(
-    (listing) =>
-      (!selectedTag || listing.tag === selectedTag) && (!selectedZone || listing.pickup === selectedZone),
-  )
+  const visibleListings = allListings.filter((listing) => {
+    const matchesTag =
+    !selectedTag || listing.tag === selectedTag
+    
+    const matchesZone =
+    !selectedZone || listing.pickup === selectedZone
+
+    const query = searchQuery.toLowerCase().trim()
+
+    const matchesSearch =
+      !query ||
+      listing.title.toLowerCase().includes(query) ||
+      listing.category.toLowerCase().includes(query) ||
+      listing.pickup.toLowerCase().includes(query)
+
+    return matchesTag && matchesZone && matchesSearch
+  })
   const focused = visibleListings[focusedIndex] ?? visibleListings[0]
   const accent = focused ? (tagAccents[focused.tag] ?? '#2f6bff') : '#2f6bff'
  
@@ -386,6 +400,20 @@ function App() {
               </div>
             </div>
           )}
+          
+          <div className="mt-8 mb-6 flex flex-wrap items-center gap-4">
+            <input
+              type="text"
+              placeholder="Search listings..."
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value)
+                setFocusedIndex(0)
+              }}
+              className="w-72 rounded-full border border-white/15 bg-bg/60 px-5 py-3 text-sm text-ink outline-none focus:border-glow"
+            />
+          </div>
+
           <div className="mt-12 flex flex-wrap items-center gap-3">
             {seasonalTags.map((tag) => (
               <Tag key={tag} label={tag} active={selectedTag === tag} onClick={() => handleTagClick(tag)} />
