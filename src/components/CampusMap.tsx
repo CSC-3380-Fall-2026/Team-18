@@ -88,7 +88,6 @@ function CampusMap({ listings, onPickZone }: CampusMapProps) {
       setLocating(false)
     }
     const onError = (event: L.ErrorEvent) => {
-      console.log("Location error:", event.message)
       setLocating(false)
       if (event.code == 1) {
         setLocationError(true)
