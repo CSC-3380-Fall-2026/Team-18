@@ -22,7 +22,7 @@ import WishlistPage from './components/WishlistPage'
 import Button from './components/ui/Button'
 import Tag from './components/ui/Tag'
 import Tile from './components/ui/Tile'
-import { sampleListings, seasonalTags, tagAccents } from './data/sampleListings'
+import { seasonalTags, tagAccents } from './data/sampleListings'
 import { campusZones } from './data/campusZones'
 import type { Listing } from './data/sampleListings'
  
@@ -39,6 +39,7 @@ function App() {
   const [minPrice, setMinPrice] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [realListings, setRealListings] = useState<Listing[]>([])
+  const[listingsLoaded, setListingsLoaded] = useState(false)
   const [chat, setChat] = useState<ChatTarget | null>(null)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [alerts, setAlerts] = useState<WishlistAlert[]>([])
@@ -46,59 +47,20 @@ function App() {
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [messageToast, setMessageToast] = useState<(ChatTarget & { body: string }) | null>(null)
  
-  const allListings = realListings.length > 0 ? realListings : sampleListings
-  const visibleListings = allListings.filter((listing) => {
-    const matchesTag =
-    !selectedTag || listing.tag === selectedTag
-    
-    const matchesZone =
-    !selectedZone || listing.pickup === selectedZone
-
-    const query = searchQuery.toLowerCase().trim()
-
-    const matchesSearch =
-      !query ||
-      listing.title.toLowerCase().includes(query) ||
-      listing.category.toLowerCase().includes(query) ||
-      listing.pickup.toLowerCase().includes(query)
-
-    const matchesMinPrice = minPrice === '' || listing.price >= Number(minPrice)
-    const matchesMaxPrice = maxPrice === '' || listing.price <= Number(maxPrice)
-
-    return matchesTag && matchesZone && matchesSearch && matchesMinPrice && matchesMaxPrice
-  })
-  const sortedListings = [...visibleListings]
-  if (sortOrder === 'low-high') {
-    sortedListings.sort((a, b) => a.price - b.price)
-  } else if (sortOrder === 'high-low') {
-    sortedListings.sort((a, b) => b.price - a.price)
-  }
-  const focused = sortedListings[focusedIndex] ?? sortedListings[0]
+   // Real listings only: falling back to sample data would resurrect fake items once every real one is sold or deleted
+  const allListings = realListings
+  const visibleListings = allListings.filter(
+    (listing) =>
+      (!selectedTag || listing.tag === selectedTag) && (!selectedZone || listing.pickup === selectedZone),
+  )
+  const focused = visibleListings[focusedIndex] ?? visibleListings[0]
   const accent = focused ? (tagAccents[focused.tag] ?? '#2f6bff') : '#2f6bff'
- 
-  const clearFilters = () => {
-    setSearchQuery('')
-    setSortOrder('default')
-    setMinPrice('')
-    setMaxPrice('')
-    setSelectedTag('')
-    setSelectedZone('')
+  const hasFilters = Boolean(selectedTag || selectedZone)
+  function handleClearFilters() {
+    setSelectedTag(null)
+    setSelectedZone(null)
     setFocusedIndex(0)
   }
-
-  const getListingAge = (createdAt?: string) => {
-    if (!createdAt) return 'recently'
-
-    const minutes = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000)
-
-    if (minutes < 60) return `${minutes}m ago`
-    const hours = Math.floor(minutes / 60)
-    if (hours < 24) return `${hours}h ago`
-    const days = Math.floor(hours / 24)
-
-    return `${days}d ago`
-}
-
   function handleTagClick(tag: string) {
     setSelectedTag((current) => (current === tag ? null : tag))
     setFocusedIndex(0)
@@ -133,7 +95,9 @@ function App() {
     if (!userId) return
     let active = true
     fetchListings().then((listings) => {
-      if (active) setRealListings(listings)
+            if (!active) return
+      setRealListings(listings)
+      setListingsLoaded(true)
     })
     return () => {
       active = false
@@ -524,13 +488,27 @@ function App() {
                   : 'Trending near you'}
             </p>
             <span className="rounded border border-white/15 px-1.5 font-display text-[10px] text-muted">◀ ▶</span>
-              <p className="font-display text-xs font-semibold text-muted">
-                  Showing {sortedListings.length} of {allListings.length} listings
-              </p>
+            {listingsLoaded && (
+              <span className="text-xs text-muted">
+                {visibleListings.length} {visibleListings.length === 1 ? 'result' : 'results'}
+              </span>
+            )}
           </div>
           <div className="mt-4 flex min-h-40 items-end gap-5 pb-24">
-            {visibleListings.length === 0 && <p className="text-muted">Nothing listed here yet.</p>}
-            {sortedListings.map((listing, index) => (
+            {!listingsLoaded && <p className="text-muted">Loading listings...</p>}
+            {listingsLoaded && visibleListings.length === 0 && (
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-muted">
+                  {hasFilters ? 'No listings match those filters.' : 'Nothing listed here yet.'}
+                </p>
+                {hasFilters && (
+                  <Button variant="ghost" onClick={handleClearFilters}>
+                    Clear filters
+                  </Button>
+                )}
+              </div>
+            )}
+            {visibleListings.map((listing, index) => (
               <Tile
                 key={listing.id}
                 listing={listing}

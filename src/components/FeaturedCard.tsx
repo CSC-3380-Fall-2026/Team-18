@@ -1,5 +1,6 @@
 import type { Listing } from '../data/sampleListings'
 import Panel from './ui/Panel'
+import { timeAgo } from '../lib/format'
 
 type FeaturedCardProps = {
   listing: Listing
@@ -29,6 +30,9 @@ function FeaturedCard({ listing, accent }: FeaturedCardProps) {
         </span>
         <span className="font-display text-xs text-muted">📍 {listing.pickup}</span>
       </div>
+
+      {listing.description && <p className="mt-4 line-clamp-3 text-sm text-muted">{listing.description}</p>}
+      {listing.createdAt && <p className="mt-3 text-xs text-muted">Posted {timeAgo(listing.createdAt)}</p>}
 
       {/* Seller */}
       <div className="mt-4 flex items-center gap-3 border-t border-white/10 pt-4">
