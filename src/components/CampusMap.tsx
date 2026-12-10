@@ -278,7 +278,7 @@ function CampusMap({ listings, onPickZone }: CampusMapProps) {
                           className="w-32 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-surface/80 backdrop-blur"
                         >
                           {item.photo ? (
-                            <img src={item.photo} alt="" className="h-24 w-full object-cover" />
+                            <img src={item.photo} alt={item.title} className="h-24 w-full object-cover" />
                           ) : (
                             <div className="flex h-24 items-center justify-center text-4xl">{item.icon}</div>
                           )}

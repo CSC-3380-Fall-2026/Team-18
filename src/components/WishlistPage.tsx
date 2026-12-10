@@ -25,7 +25,7 @@ function ItemCard({ listing, isNew, onView, children }: { listing: Listing; isNe
     <div className="group relative w-40 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-bg/70">
       <button onClick={onView} className="block w-full text-left">
         {listing.photo ? (
-          <img src={listing.photo} alt="" className="h-28 w-full object-cover transition group-hover:scale-105" />
+          <img src={listing.photo} alt={listing.title} className="h-28 w-full object-cover transition group-hover:scale-105" />
         ) : (
           <div className="flex h-28 items-center justify-center text-4xl">{listing.icon}</div>
         )}
