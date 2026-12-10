@@ -34,6 +34,8 @@ function App() {
   const [focusedIndex, setFocusedIndex] = useState(0)
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [selectedZone, setSelectedZone] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortOrder, setSortOrder] = useState('default')
   const [realListings, setRealListings] = useState<Listing[]>([])
   const[listingsLoaded, setListingsLoaded] = useState(false)
   const [chat, setChat] = useState<ChatTarget | null>(null)
@@ -395,6 +397,33 @@ function App() {
               </div>
             </div>
           )}
+          
+          <div className="mt-8 mb-6 flex flex-wrap items-center gap-4">
+            <input
+              type="text"
+              placeholder="Search listings..."
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value)
+                setFocusedIndex(0)
+              }}
+              className="w-72 rounded-full border border-white/15 bg-bg/60 px-5 py-3 text-sm text-ink outline-none focus:border-glow"
+            />
+            
+            <select
+              value={sortOrder}
+              onChange={(event) => {
+                setSortOrder(event.target.value)
+                setFocusedIndex(0)
+              }}
+              className="rounded-full border border-white/15 bg-bg/60 px-4 py-3 text-sm text-muted outline-none focus:border-glow [&>option]:bg-surface"
+            >
+              <option value="default">Default Sorting</option>
+              <option value="low-high">Price: Low to High</option>
+              <option value="high-low">Price: High to Low</option>
+            </select>
+          </div>
+
           <div className="mt-12 flex flex-wrap items-center gap-3">
             {seasonalTags.map((tag) => (
               <Tag key={tag} label={tag} active={selectedTag === tag} onClick={() => handleTagClick(tag)} />
