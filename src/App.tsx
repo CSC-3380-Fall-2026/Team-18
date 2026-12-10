@@ -16,12 +16,13 @@ import MessagesPage from './components/MessagesPage'
 import NotificationBell from './components/NotificationBell'
 import type { Notification } from './components/NotificationBell'
 import Profile from './components/Profile'
+import MyListings from './components/MyListings'
 import TopBar from './components/TopBar'
 import WishlistPage from './components/WishlistPage'
 import Button from './components/ui/Button'
 import Tag from './components/ui/Tag'
 import Tile from './components/ui/Tile'
-import { sampleListings, seasonalTags, tagAccents } from './data/sampleListings'
+import { seasonalTags, tagAccents } from './data/sampleListings'
 import { campusZones } from './data/campusZones'
 import type { Listing } from './data/sampleListings'
  
@@ -34,6 +35,7 @@ function App() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [selectedZone, setSelectedZone] = useState<string | null>(null)
   const [realListings, setRealListings] = useState<Listing[]>([])
+  const[listingsLoaded, setListingsLoaded] = useState(false)
   const [chat, setChat] = useState<ChatTarget | null>(null)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [alerts, setAlerts] = useState<WishlistAlert[]>([])
@@ -41,14 +43,20 @@ function App() {
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [messageToast, setMessageToast] = useState<(ChatTarget & { body: string }) | null>(null)
  
-  const allListings = realListings.length > 0 ? realListings : sampleListings
+   // Real listings only: falling back to sample data would resurrect fake items once every real one is sold or deleted
+  const allListings = realListings
   const visibleListings = allListings.filter(
     (listing) =>
       (!selectedTag || listing.tag === selectedTag) && (!selectedZone || listing.pickup === selectedZone),
   )
   const focused = visibleListings[focusedIndex] ?? visibleListings[0]
   const accent = focused ? (tagAccents[focused.tag] ?? '#2f6bff') : '#2f6bff'
- 
+  const hasFilters = Boolean(selectedTag || selectedZone)
+  function handleClearFilters() {
+    setSelectedTag(null)
+    setSelectedZone(null)
+    setFocusedIndex(0)
+  }
   function handleTagClick(tag: string) {
     setSelectedTag((current) => (current === tag ? null : tag))
     setFocusedIndex(0)
@@ -83,7 +91,9 @@ function App() {
     if (!userId) return
     let active = true
     fetchListings().then((listings) => {
-      if (active) setRealListings(listings)
+            if (!active) return
+      setRealListings(listings)
+      setListingsLoaded(true)
     })
     return () => {
       active = false
@@ -314,7 +324,12 @@ function App() {
         }
       />
       {activeTab === 'Profile' ? (
-        <Profile user={session.user} savedCount={savedIds.size} />
+          <Profile user={session.user} savedCount={savedIds.size} />
+      ) : activeTab === 'MyListings' ? (
+          <MyListings
+            userId={session.user.id}
+            onListingsChanged={() => fetchListings().then(setRealListings)}
+          />
       ) : activeTab === 'Sell' ? (
         <AddListing onPosted={handlePosted} />
       ) : activeTab === 'Map' ? (
@@ -410,9 +425,26 @@ function App() {
                   : 'Trending near you'}
             </p>
             <span className="rounded border border-white/15 px-1.5 font-display text-[10px] text-muted">◀ ▶</span>
+            {listingsLoaded && (
+              <span className="text-xs text-muted">
+                {visibleListings.length} {visibleListings.length === 1 ? 'result' : 'results'}
+              </span>
+            )}
           </div>
           <div className="mt-4 flex min-h-40 items-end gap-5 pb-24">
-            {visibleListings.length === 0 && <p className="text-muted">Nothing listed here yet.</p>}
+            {!listingsLoaded && <p className="text-muted">Loading listings...</p>}
+            {listingsLoaded && visibleListings.length === 0 && (
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-muted">
+                  {hasFilters ? 'No listings match those filters.' : 'Nothing listed here yet.'}
+                </p>
+                {hasFilters && (
+                  <Button variant="ghost" onClick={handleClearFilters}>
+                    Clear filters
+                  </Button>
+                )}
+              </div>
+            )}
             {visibleListings.map((listing, index) => (
               <Tile
                 key={listing.id}

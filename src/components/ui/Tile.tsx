@@ -13,7 +13,9 @@ function Tile({ listing, focused, onFocus }: TileProps) {
     <button
       onMouseEnter={onFocus}
       onFocus={onFocus}
+      onClick={onFocus}
       aria-label={listing.title}
+      aria-pressed={focused}
       className={`reflect relative flex shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-neon/40 to-surface transition-all duration-300 ease-out ${
         focused ? 'h-40 w-40 ring-2 ring-ink shadow-[0_0_30px_rgb(47_107_255/0.8)]' : 'h-28 w-28 opacity-60'
       }`}
