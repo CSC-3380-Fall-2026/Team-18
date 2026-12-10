@@ -76,6 +76,16 @@ function App() {
   const focused = sortedListings[focusedIndex] ?? sortedListings[0]
   const accent = focused ? (tagAccents[focused.tag] ?? '#2f6bff') : '#2f6bff'
  
+  const clearFilters = () => {
+    setSearchQuery('')
+    setSortOrder('default')
+    setMinPrice('')
+    setMaxPrice('')
+    setSelectedTag('')
+    setSelectedZone('')
+    setFocusedIndex(0)
+  }
+
   function handleTagClick(tag: string) {
     setSelectedTag((current) => (current === tag ? null : tag))
     setFocusedIndex(0)
@@ -460,6 +470,12 @@ function App() {
               }}
               className="w-32 rounded-full border border-white/15 bg-bg/60 px-4 py-3 text-sm text-muted outline-none focus:border-glow"
             />
+
+            <button
+            onClick={clearFilters}
+            className="rounded-full border border-white/15 bg-bg/60 px-4 py-3 text-sm text-muted hover:border-glow hover:text-ink transition"
+            >Clear Filters
+            </button>
           </div>
 
           <div className="mt-12 flex flex-wrap items-center gap-3">
