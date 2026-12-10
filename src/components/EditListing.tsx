@@ -46,6 +46,11 @@ function EditListing({ listing, onPosted, onCancel }: EditListingProps) {
             return
         }
 
+        if (!title.trim()) {
+            setError('Please enter an item title.')
+            return
+        }
+
         setSaving(true)
         const { data: userData } = await supabase.auth.getUser()
         const userId = userData.user?.id

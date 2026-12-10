@@ -87,7 +87,7 @@ function NotificationBell({ items, lastSeen, onOpen, onView }: NotificationBellP
                 }`}
               >
                 {item.photo ? (
-                  <img src={item.photo} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                  <img src={item.photo} alt={item.title} className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                 ) : (
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-neon text-2xl">{item.icon}</span>
                 )}
