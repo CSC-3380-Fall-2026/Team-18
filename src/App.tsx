@@ -22,7 +22,7 @@ import WishlistPage from './components/WishlistPage'
 import Button from './components/ui/Button'
 import Tag from './components/ui/Tag'
 import Tile from './components/ui/Tile'
-import { sampleListings, seasonalTags, tagAccents } from './data/sampleListings'
+import { seasonalTags, tagAccents } from './data/sampleListings'
 import { campusZones } from './data/campusZones'
 import type { Listing } from './data/sampleListings'
  
@@ -35,7 +35,9 @@ function App() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [selectedZone, setSelectedZone] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [sortOrder, setSortOrder] = useState('default')
   const [realListings, setRealListings] = useState<Listing[]>([])
+  const[listingsLoaded, setListingsLoaded] = useState(false)
   const [chat, setChat] = useState<ChatTarget | null>(null)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [alerts, setAlerts] = useState<WishlistAlert[]>([])
@@ -43,27 +45,20 @@ function App() {
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [messageToast, setMessageToast] = useState<(ChatTarget & { body: string }) | null>(null)
  
-  const allListings = realListings.length > 0 ? realListings : sampleListings
-  const visibleListings = allListings.filter((listing) => {
-    const matchesTag =
-    !selectedTag || listing.tag === selectedTag
-    
-    const matchesZone =
-    !selectedZone || listing.pickup === selectedZone
-
-    const query = searchQuery.toLowerCase().trim()
-
-    const matchesSearch =
-      !query ||
-      listing.title.toLowerCase().includes(query) ||
-      listing.category.toLowerCase().includes(query) ||
-      listing.pickup.toLowerCase().includes(query)
-
-    return matchesTag && matchesZone && matchesSearch
-  })
+   // Real listings only: falling back to sample data would resurrect fake items once every real one is sold or deleted
+  const allListings = realListings
+  const visibleListings = allListings.filter(
+    (listing) =>
+      (!selectedTag || listing.tag === selectedTag) && (!selectedZone || listing.pickup === selectedZone),
+  )
   const focused = visibleListings[focusedIndex] ?? visibleListings[0]
   const accent = focused ? (tagAccents[focused.tag] ?? '#2f6bff') : '#2f6bff'
- 
+  const hasFilters = Boolean(selectedTag || selectedZone)
+  function handleClearFilters() {
+    setSelectedTag(null)
+    setSelectedZone(null)
+    setFocusedIndex(0)
+  }
   function handleTagClick(tag: string) {
     setSelectedTag((current) => (current === tag ? null : tag))
     setFocusedIndex(0)
@@ -98,7 +93,9 @@ function App() {
     if (!userId) return
     let active = true
     fetchListings().then((listings) => {
-      if (active) setRealListings(listings)
+            if (!active) return
+      setRealListings(listings)
+      setListingsLoaded(true)
     })
     return () => {
       active = false
@@ -412,6 +409,19 @@ function App() {
               }}
               className="w-72 rounded-full border border-white/15 bg-bg/60 px-5 py-3 text-sm text-ink outline-none focus:border-glow"
             />
+            
+            <select
+              value={sortOrder}
+              onChange={(event) => {
+                setSortOrder(event.target.value)
+                setFocusedIndex(0)
+              }}
+              className="rounded-full border border-white/15 bg-bg/60 px-4 py-3 text-sm text-muted outline-none focus:border-glow [&>option]:bg-surface"
+            >
+              <option value="default">Default Sorting</option>
+              <option value="low-high">Price: Low to High</option>
+              <option value="high-low">Price: High to Low</option>
+            </select>
           </div>
 
           <div className="mt-12 flex flex-wrap items-center gap-3">
@@ -444,9 +454,26 @@ function App() {
                   : 'Trending near you'}
             </p>
             <span className="rounded border border-white/15 px-1.5 font-display text-[10px] text-muted">◀ ▶</span>
+            {listingsLoaded && (
+              <span className="text-xs text-muted">
+                {visibleListings.length} {visibleListings.length === 1 ? 'result' : 'results'}
+              </span>
+            )}
           </div>
           <div className="mt-4 flex min-h-40 items-end gap-5 pb-24">
-            {visibleListings.length === 0 && <p className="text-muted">Nothing listed here yet.</p>}
+            {!listingsLoaded && <p className="text-muted">Loading listings...</p>}
+            {listingsLoaded && visibleListings.length === 0 && (
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-muted">
+                  {hasFilters ? 'No listings match those filters.' : 'Nothing listed here yet.'}
+                </p>
+                {hasFilters && (
+                  <Button variant="ghost" onClick={handleClearFilters}>
+                    Clear filters
+                  </Button>
+                )}
+              </div>
+            )}
             {visibleListings.map((listing, index) => (
               <Tile
                 key={listing.id}
